@@ -1,0 +1,4 @@
+[wokwi]
+version = 1
+firmware = "../firmware/esp32_mold_detector/build/esp32.esp32.esp32/esp32_mold_detector.ino.bin"
+elf = "../firmware/esp32_mold_detector/build/esp32.esp32.esp32/esp32_mold_detector.ino.elf"

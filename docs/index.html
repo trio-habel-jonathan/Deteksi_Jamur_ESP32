@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MOLD-GUARD ESP32 — Digital Twin &amp; Simulator Indeks Risiko Jamur (MRI)</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="title-block">
+        <span class="dept-tag">UTS Perancangan Rekayasa Desain (PRD) &bull; Teknik Komputer ITEBA Batam</span>
+        <h1>Sistem Deteksi Dini Risiko Pertumbuhan Jamur Berbasis ESP32</h1>
+        <p>Trio Habel Jonathan (<strong>NIM 2622007</strong>) &bull; Dosen Pengampu: Zainul Munir, S.T., Me.TC</p>
+      </div>
+      <div class="header-pills">
+        <div class="kpi-pill">
+          <span> Siklus Kerja</span>
+          <strong>8 dtk Aktif / 892 dtk Sleep</strong>
+        </div>
+        <div class="kpi-pill">
+          <span>Arus Rata-Rata</span>
+          <strong id="hdrAvgCurrent">2.60 mA (~33.3 Hari)</strong>
+        </div>
+        <div class="kpi-pill">
+          <span>Status Risiko Saat Ini</span>
+          <strong class="badge-state aman" id="hdrRiskState">AMAN (MRI 8.0)</strong>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- BARIS SKENARIO CEPAT -->
+    <section class="preset-bar">
+      <div class="preset-label">Pilih Skenario Uji Iklim Mikro Lemari Batam:</div>
+      <div class="preset-buttons">
+        <button class="chip-btn active" data-preset="rainy">1. Malam Hujan Kos Batu Aji (84% RH)</button>
+        <button class="chip-btn" data-preset="moderate">2. Siang Lembap Sedang (73% RH)</button>
+        <button class="chip-btn" data-preset="dry">3. Intervensi Ventilasi + Silica Gel (56% RH)</button>
+        <button class="chip-btn warn-chip" data-preset="fault_sht">4. Uji Fault SHT31 (CRC Error)</button>
+        <button class="chip-btn warn-chip" data-preset="fault_wifi">5. Uji Redaman Wi-Fi Lemari (&gt;8 dtk)</button>
+      </div>
+    </section>
+
+    <div class="workspace-grid">
+      <!-- PANEL KIRI: DIGITAL TWIN ENCLOSURE FISIK ESP32 + KONTROL IKLIM -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Digital Twin Perangkat Keras (Enclosure ABS Lemari)</h2>
+          <span class="mono-note" id="mcuPowerState">MODE: DEEP SLEEP (0.15 mA)</span>
+        </div>
+
+        <div class="enclosure-mockup">
+          <div class="enclosure-top">
+            <div class="vent-grille" title="Kisi Ventilasi Difusi Pasif SHT31">
+              <span></span><span></span><span></span><span></span><span></span>
+              <small>SHT31-D (0x44)</small>
+            </div>
+            <div class="led-cluster">
+              <div class="led-unit">
+                <div class="led-bulb green on" id="ledGreen"></div>
+                <span>AMAN<br/><small>GPIO 25</small></span>
+              </div>
+              <div class="led-unit">
+                <div class="led-bulb yellow" id="ledYellow"></div>
+                <span>WASPADA<br/><small>GPIO 26</small></span>
+              </div>
+              <div class="led-unit">
+                <div class="led-bulb red" id="ledRed"></div>
+                <span>BAHAYA<br/><small>GPIO 27</small></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- LAYAR OLED 0.96" SSD1306 128x64 -->
+          <div class="oled-bezel">
+            <div class="oled-caption">OLED 0.96&quot; SSD1306 I2C (0x3C)</div>
+            <canvas id="oledCanvas" width="256" height="128"></canvas>
+          </div>
+
+          <div class="enclosure-bottom">
+            <button class="hw-push-btn" id="btnExt0Wake">
+              <span class="btn-cap"></span>
+              <div>
+                <strong>Tombol Cek Manual (EXT0)</strong>
+                <small>GPIO 32 Active-Low &bull; Bangunkan OLED 5 dtk</small>
+              </div>
+            </button>
+
+            <div class="buzzer-box">
+              <div class="buzzer-ring" id="buzzerVisual"></div>
+              <div>
+                <strong>Buzzer GPIO 33</strong>
+                <small id="buzzerLabel">Senyap</small>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PENGATUR PARAMETER LINGKUNGAN & SIMULASI SIKLUS -->
+        <div class="control-box">
+          <h3>Parameter Mikroklimat Lemari &amp; Eksekusi Siklus (Δt = 15 Menit)</h3>
+          <div class="slider-group">
+            <label for="rngRh">
+              Kelembapan Relatif Udara (RH): <strong id="lblRhVal">84.0 %</strong>
+            </label>
+            <input type="range" id="rngRh" min="45" max="95" step="0.5" value="84.0" />
+          </div>
+          <div class="slider-group">
+            <label for="rngTemp">
+              Suhu Udara Dalam Lemari (T): <strong id="lblTempVal">27.5 °C</strong>
+            </label>
+            <input type="range" id="rngTemp" min="18" max="38" step="0.5" value="27.5" />
+          </div>
+
+          <div class="sim-actions">
+            <button class="btn-primary" id="btnStep15m">+1 Siklus (15 Menit)</button>
+            <button class="btn-secondary" id="btnAutoPlay">&#9654; Simulasi Cepat 48 Jam</button>
+            <button class="btn-ghost" id="btnResetSim">Reset (MRI = 0)</button>
+          </div>
+
+          <div class="battery-strip">
+            <div class="batt-head">
+              <span>Baterai Li-ion 18650 (2600 mAh) + LDO HT7333 (Iq = 4 &mu;A)</span>
+              <strong id="lblBattVolt">4.12 V (96%)</strong>
+            </div>
+            <div class="batt-bar"><div class="batt-fill" id="battFill" style="width: 96%;"></div></div>
+            <div class="batt-meta">
+              <span>Siklus RTC: <code id="lblBootCycle">#1</code></span>
+              <span>LittleFS Flash: <code id="lblFsUsage">14.2% (Aman &lt;90%)</code></span>
+              <label class="audio-chk"><input type="checkbox" id="chkSound" checked /> Bunyi Buzzer</label>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANEL TENGAH & KANAN: GRAFIK 48 JAM + TELEGRAM BOT + TABEL LITTLEFS -->
+      <section class="right-stack">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>Kurva Akumulasi Diskrit Mold Risk Index (MRI) &amp; Kelembapan (48 Jam)</h2>
+              <p class="panel-sub">Memodelkan histeresis biologis spora jamur: akumulasi cepat (&ge;75% RH), moderat (70–75% RH), dan pemulihan kering (&lt;65% RH).</p>
+            </div>
+            <div class="formula-badge" id="lblActiveRegime">Rezim: Akumulasi Cepat (+0,40 &times; (RH-70) &times; 0,25)</div>
+          </div>
+          <div class="chart-box">
+            <canvas id="mriChart" width="700" height="270"></canvas>
+          </div>
+        </div>
+
+        <div class="bottom-split">
+          <!-- SIMULASI TELEGRAM BOT SMARTPHONE -->
+          <div class="panel">
+            <div class="panel-head">
+              <h2>Notifikasi Telegram Bot (HTTPS TLS)</h2>
+              <span class="mono-note" id="lblWifiStatus">Wi-Fi Burst &le; 8 dtk: NORMAL</span>
+            </div>
+            <div class="phone-chat" id="telegramFeed"></div>
+          </div>
+
+          <!-- PENYIMPANAN LOKAL LITTLEFS CSV -->
+          <div class="panel">
+            <div class="panel-head">
+              <h2>Log Lokal LittleFS (<code>/mold_log.csv</code>)</h2>
+              <button class="btn-outline-sm" id="btnDownloadCsv">&#8681; Unduh CSV</button>
+            </div>
+            <div class="csv-table-wrap">
+              <table class="csv-table">
+                <thead>
+                  <tr>
+                    <th>Siklus</th>
+                    <th>Jam</th>
+                    <th>T (°C)</th>
+                    <th>RH (%)</th>
+                    <th>MRI</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="csvTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <span>Proyek Individu UTS PRD &mdash; <strong>Sistem Deteksi Dini Risiko Jamur Lemari Berbasis ESP32</strong> &bull; Trio Habel Jonathan (2622007)</span>
+    <span>Repositori: <code>firmware/esp32_mold_detector</code> &bull; <code>simulation/simulasi_mri_48jam.py</code> &bull; <code>wokwi/diagram.json</code></span>
+  </footer>
+
+  <script src="simulator.js"></script>
+</body>
+</html>

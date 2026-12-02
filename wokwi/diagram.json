@@ -1,0 +1,99 @@
+{
+  "version": 1,
+  "author": "Trio Habel Jonathan (2622007) - Teknik Komputer ITEBA Batam",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-devkit-c-v4",
+      "id": "esp",
+      "top": 19.2,
+      "left": -9.6,
+      "attrs": {}
+    },
+    {
+      "type": "board-ssd1306",
+      "id": "oled1",
+      "top": -105.6,
+      "left": 134.4,
+      "attrs": { "i2cAddress": "0x3c" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "ledAman",
+      "top": -67.2,
+      "left": -153.6,
+      "attrs": { "color": "green", "label": "AMAN (GPIO 25)" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "ledWaspada",
+      "top": -9.6,
+      "left": -153.6,
+      "attrs": { "color": "yellow", "label": "WASPADA (GPIO 26)" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "ledBahaya",
+      "top": 48.0,
+      "left": -153.6,
+      "attrs": { "color": "red", "label": "BAHAYA (GPIO 27)" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "rG",
+      "top": -48.0,
+      "left": -105.6,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "rY",
+      "top": 9.6,
+      "left": -105.6,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "rR",
+      "top": 67.2,
+      "left": -105.6,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btnWake",
+      "top": 163.2,
+      "left": -153.6,
+      "attrs": { "color": "teal", "label": "Cek Manual EXT0 (GPIO 32)" }
+    },
+    {
+      "type": "wokwi-buzzer",
+      "id": "bzAlert",
+      "top": 115.2,
+      "left": 153.6,
+      "attrs": { "volume": "0.7" }
+    }
+  ],
+  "connections": [
+    [ "esp:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX", "$serialMonitor:TX", "", [] ],
+    [ "oled1:GND", "esp:GND.2", "black", [ "v0" ] ],
+    [ "oled1:VCC", "esp:3V3", "red", [ "v0" ] ],
+    [ "oled1:SCL", "esp:22", "cyan", [ "v0" ] ],
+    [ "oled1:SDA", "esp:21", "gold", [ "v0" ] ],
+    [ "esp:25", "rG:1", "green", [ "v0" ] ],
+    [ "rG:2", "ledAman:A", "green", [ "v0" ] ],
+    [ "ledAman:C", "esp:GND.1", "black", [ "v0" ] ],
+    [ "esp:26", "rY:1", "yellow", [ "v0" ] ],
+    [ "rY:2", "ledWaspada:A", "yellow", [ "v0" ] ],
+    [ "ledWaspada:C", "esp:GND.1", "black", [ "v0" ] ],
+    [ "esp:27", "rR:1", "red", [ "v0" ] ],
+    [ "rR:2", "ledBahaya:A", "red", [ "v0" ] ],
+    [ "ledBahaya:C", "esp:GND.1", "black", [ "v0" ] ],
+    [ "btnWake:1.l", "esp:32", "teal", [ "v0" ] ],
+    [ "btnWake:2.r", "esp:GND.1", "black", [ "v0" ] ],
+    [ "bzAlert:1", "esp:GND.2", "black", [ "v0" ] ],
+    [ "bzAlert:2", "esp:33", "orange", [ "v0" ] ]
+  ],
+  "dependencies": {}
+}

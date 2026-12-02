@@ -1,0 +1,15 @@
+# Python artifacts
+__pycache__/
+*.py[cod]
+.venv/
+
+# Arduino / PlatformIO build outputs
+firmware/**/build/
+*.bin
+*.elf
+
+# Editor & OS
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
